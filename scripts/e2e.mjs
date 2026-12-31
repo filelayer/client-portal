@@ -102,6 +102,35 @@ const again = await code(api(C, "/organization/accept-invitation", { invitationI
 ok(/400/.test(String(again)), `the same invitation twice: ${again}`);
 step("C accepted A's invitation; B could not, and C could not twice");
 
+// Who may invite, and with what role. A member may not invite; an admin may invite members and admins,
+// but may not make anyone an owner, by invitation or by a role change.
+const D = person("Dee");
+await api(D, "/sign-up/email", { name: D.name, email: D.email, password: `pw-${tag}-${D.name}-long` });
+const asAdmin = await api(A, "/organization/invite-member", { email: D.email, role: "admin" });
+await api(D, "/organization/accept-invitation", { invitationId: asAdmin.id });
+const byMember = await code(api(C, "/organization/invite-member", { email: `someone-${tag}@example.com`, role: "member" }));
+ok(/403/.test(String(byMember)), `a member invites: ${byMember}`);
+const ownerByAdmin = await code(api(D, "/organization/invite-member", { email: `owner-${tag}@example.com`, role: "owner" }));
+ok(/403/.test(String(ownerByAdmin)), `an admin invites an owner: ${ownerByAdmin}`);
+const fullX = await api(A, "/organization/get-full-organization");
+const cRow = fullX.members.find((m) => m.user.email === C.email);
+const promote = await code(api(D, "/organization/update-member-role", { memberId: cRow.id, role: "owner" }));
+ok(/403/.test(String(promote)), `an admin makes a member an owner: ${promote}`);
+const selfPromote = await code(api(D, "/organization/update-member-role", { memberId: fullX.members.find((m) => m.user.email === D.email).id, role: "owner" }));
+ok(/403/.test(String(selfPromote)), `an admin makes themself an owner: ${selfPromote}`);
+ok(/,?admin,?/.test((await api(A, "/organization/get-full-organization")).members.find((m) => m.user.email === D.email).role), "D is still an admin");
+step("a member may not invite; an admin may not make anyone an owner, by invitation or role change");
+
+// KNOWN LIMIT of this version, not a protection: sign-up does not verify email addresses, so whoever holds
+// an invitation link can sign up with the invited email, if nobody has, and join. When email verification
+// comes, this step turns around: the acceptance must then be refused.
+const invited = `invited-${tag}@example.com`;
+const keyLink = await api(A, "/organization/invite-member", { email: invited, role: "member" });
+const holder = { name: "Holder", email: invited, cookies: new Map(), fl: createClient({ baseUrl: `${BASE}/api/filelayer` }) };
+await api(holder, "/sign-up/email", { name: "Holder", email: invited, password: `pw-${tag}-holder-long` });
+strictEqual(await code(api(holder, "/organization/accept-invitation", { invitationId: keyLink.id })), "ok", "known limit: the link holder joins");
+step("KNOWN LIMIT: whoever holds an invitation link can sign up with that email and join (no email verification in v0.1)");
+
 ok((await call(C, (f) => f.list())).files.some((f) => f.id === fx.id), "C sees X's document");
 strictEqual(await code(call(C, (f) => f.get(fxPrivate.id))), "not_found", "C reads A's private document");
 strictEqual(await code(call(C, (f) => f.delete(fx.id))), "forbidden", "a member trashes someone else's document");

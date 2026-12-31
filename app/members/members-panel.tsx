@@ -57,7 +57,8 @@ export function MembersPanel({ me }: { me: string }) {
     const r = await authClient.organization.inviteMember({ email, role });
     setBusy(false);
     if (r.error) return setError(r.error.message ?? "That did not work.");
-    // No email is sent: the link is for you to pass on. Only someone signed in as that email can accept it.
+    // No email is sent: the link is for you to pass on, to that person only. Until it is accepted it works
+    // like a key: whoever holds it can sign up with the invited email and join (see lib/auth.ts).
     setLink(`${window.location.origin}/accept-invitation/${r.data.id}`);
     await load();
   }
@@ -130,6 +131,8 @@ export function MembersPanel({ me }: { me: string }) {
         {link && (
           <p className="text-xs">
             Invitation link, for you to send: <span className="break-all" translate="no">{link}</span>
+            <br />
+            Send it to that person only, not in a shared chat or an issue: until it is accepted, whoever has it can sign up with that email and join.
           </p>
         )}
         <p className="text-sm text-red-600" role="alert">{error}</p>

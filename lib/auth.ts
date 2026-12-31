@@ -21,11 +21,17 @@ export const auth = betterAuth({
   telemetry: { enabled: false },
   plugins: [
     organization({
-      // No email is sent in this version: the person who invites gets the link on screen, and the
-      // server log has it too. To send it, put your provider's call here.
-      sendInvitationEmail: async ({ id, organization }) => {
-        console.log(`invitation to ${organization.name}: ${appUrl}/accept-invitation/${id}`);
-      },
+      // No email is sent in this version: the person who invites gets the link on screen, and only there
+      // (never in the server log, which on a hosting platform the whole team, or a log integration, reads).
+      // To send it by email, add sendInvitationEmail with your provider's call, and then turn on
+      // requireEmailVerificationOnInvitation below.
+      //
+      // Known limit of this version: sign-up does not verify email addresses, so until an invitation is
+      // accepted its link works like a key. Whoever holds it can create an account with the invited email,
+      // if none exists yet, and accept it (Better Auth compares the invitation's email with the session's,
+      // and with its default opaque ids does not ask for a verified one). Kept off on purpose, because
+      // with no email sent nobody could verify; scripts/e2e.mjs shows the limit as it is today.
+      requireEmailVerificationOnInvitation: false,
       organizationHooks: {
         // Better Auth adds a membership for every accepted invitation. Someone who is already a member
         // gets a plain refusal here; two invitations accepted at the same instant are held by the unique

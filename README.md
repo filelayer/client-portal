@@ -9,7 +9,7 @@ Files are handled by Filelayer, an open-source TypeScript library for your users
 ## What it does
 
 - Sign up and sign in with email and password, create an organization, and switch between the organizations you belong to.
-- Invite someone to an organization as a member or an admin. This version sends no email: the person who invites gets the link on screen, and the server log has it too.
+- Invite someone to an organization as a member or an admin. Owners and admins may invite; a member may not, and an admin may not make anyone an owner, by invitation or by a role change (Better Auth's rules, checked in `scripts/e2e.mjs`). This version sends no email: the person who invites gets the link on screen, and only there.
 - Upload, list, download, move to trash and restore the documents of the active organization. A document is visible to the whole organization, or only to the person who uploaded it.
 - Share a document through a link that lasts 1 hour, 1 day or 7 days, and revoke it at any time. A revoked link answers 404.
 - A record of access for owners and admins: who opened what and when, through the app or through a link, allowed or refused.
@@ -57,6 +57,11 @@ BASE=http://localhost:3200 node scripts/race.mjs 20    # two things at once, 20 
 `scripts/race.mjs` needs a real PostgreSQL with several connections. It holds a lock on its own connection so that the requests of each case meet, checks that they all wait on it, and fails with "race not reached" otherwise. Its cases: two invitations for the same person accepted at the same time give one membership; a member removed while downloading gets 401 from the request after the removal; an admin demoted while reading the record of access is refused from the next request.
 
 CI runs both on Node 22 and 26, against a PostgreSQL service, with files in a local folder.
+
+## Known limits of this version
+
+- Sign-up does not verify email addresses. So until an invitation is accepted, its link works like a key: whoever has it can create an account with the invited email, if none exists yet, and join the organization with the invited role. Send each link to its person only, never in a shared chat or an issue. `scripts/e2e.mjs` shows this as it is today; when email verification comes, `requireEmailVerificationOnInvitation` in `lib/auth.ts` turns on and that step turns around.
+- Two invitations for the same person to the same organization, accepted at the same instant, give one membership, and the second request ends in an error 500 rather than a plain refusal.
 
 ## Not in this version
 
