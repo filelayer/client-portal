@@ -20,7 +20,7 @@ Who is asking always comes from the Better Auth session, in `lib/filelayer.ts`: 
 
 ## Run it
 
-You need Node 22 or later and a PostgreSQL database.
+You need Node 22.18 or later (what `filelayer` asks for) and a PostgreSQL database.
 
 ```sh
 npm install
@@ -29,7 +29,7 @@ npm run migrate
 npm run dev
 ```
 
-`npm run migrate` creates Better Auth's tables in the schema `public` (from `drizzle/`) and then Filelayer's in the schema `filelayer`. Run it again in your deploy step, before the app starts: the app never migrates on a request. `drizzle.config.ts` keeps drizzle-kit to `public`, so it never touches Filelayer's tables, and `node scripts/drizzle-scope.mjs` checks it.
+`npm run migrate` creates Better Auth's tables in the schema `public` (from `drizzle/`) and then Filelayer's in the schema `filelayer`. Run it again in your deploy step, before the app starts: the app never migrates on a request. On Vercel it migrates only the production deployment; a preview prints "not migrating" unless `MIGRATE_PREVIEW=1`, which you set only once previews have a database of their own. `drizzle.config.ts` keeps drizzle-kit to `public`, so it never touches Filelayer's tables, and `node scripts/drizzle-scope.mjs` checks it.
 
 The environment:
 
@@ -39,7 +39,7 @@ The environment:
 - Files: either `FILELAYER_API_KEY` for Filelayer Managed, which keeps the file records and the files, or an S3-compatible bucket (`S3_ENDPOINT`, `S3_BUCKET`, `S3_REGION`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`), with the file records in your PostgreSQL. With neither, in development only, files go to `.data/files` on this machine. A production start with neither stops with a message.
 - `CRON_SECRET`: the cleanup route `/api/cron/filelayer-jobs` (files in the trash past their retention are purged, expired or abandoned uploads removed) runs only with `Authorization: Bearer <CRON_SECRET>`. `vercel.json` calls it once a day.
 
-With your own bucket, uploads go from the browser straight to it, so the bucket needs a CORS rule that allows `PUT` from the app's address. `npx filelayer check` shows it.
+With your own bucket, uploads go from the browser straight to it, so the bucket needs a CORS rule for the app's address: AllowedOrigins the app's origin, AllowedMethods `PUT`, `GET` and `HEAD`, AllowedHeaders `content-type`, ExposeHeaders `etag`. `npx filelayer check` tests the bucket and prints that rule when it is missing.
 
 ## Check it
 
