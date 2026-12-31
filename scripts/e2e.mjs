@@ -108,6 +108,8 @@ const D = person("Dee");
 await api(D, "/sign-up/email", { name: D.name, email: D.email, password: `pw-${tag}-${D.name}-long` });
 const asAdmin = await api(A, "/organization/invite-member", { email: D.email, role: "admin" });
 await api(D, "/organization/accept-invitation", { invitationId: asAdmin.id });
+const byAdmin = await api(D, "/organization/invite-member", { email: `by-admin-${tag}@example.com`, role: "member" });
+ok(byAdmin.id, "an admin invites a member");
 const byMember = await code(api(C, "/organization/invite-member", { email: `someone-${tag}@example.com`, role: "member" }));
 ok(/403/.test(String(byMember)), `a member invites: ${byMember}`);
 const ownerByAdmin = await code(api(D, "/organization/invite-member", { email: `owner-${tag}@example.com`, role: "owner" }));
@@ -126,6 +128,13 @@ step("a member may not invite; an admin may not make anyone an owner, by invitat
 // comes, this step turns around: the acceptance must then be refused.
 const invited = `invited-${tag}@example.com`;
 const keyLink = await api(A, "/organization/invite-member", { email: invited, role: "member" });
+// The pending invitation's id is the key: only owners and admins see it (Better Auth gives pending
+// invitations only to those who may create them). A member gets none, by either route.
+const seenByMember = (await api(C, "/organization/get-full-organization")).invitations ?? [];
+ok(!seenByMember.some((i) => i.id === keyLink.id), "a member sees the pending invitation in the organization");
+const listedForMember = await code(api(C, "/organization/list-invitations"));
+ok(/403/.test(String(listedForMember)), `a member lists the pending invitations: ${listedForMember}`);
+ok((await api(D, "/organization/get-full-organization")).invitations.some((i) => i.id === keyLink.id), "an admin sees it");
 const holder = { name: "Holder", email: invited, cookies: new Map(), fl: createClient({ baseUrl: `${BASE}/api/filelayer` }) };
 await api(holder, "/sign-up/email", { name: "Holder", email: invited, password: `pw-${tag}-holder-long` });
 strictEqual(await code(api(holder, "/organization/accept-invitation", { invitationId: keyLink.id })), "ok", "known limit: the link holder joins");

@@ -9,7 +9,7 @@ Files are handled by Filelayer, an open-source TypeScript library for your users
 ## What it does
 
 - Sign up and sign in with email and password, create an organization, and switch between the organizations you belong to.
-- Invite someone to an organization as a member or an admin. Owners and admins may invite; a member may not, and an admin may not make anyone an owner, by invitation or by a role change (Better Auth's rules, checked in `scripts/e2e.mjs`). This version sends no email: the person who invites gets the link on screen, and only there.
+- Invite someone to an organization as a member or an admin. Owners and admins may invite; a member may not, and an admin may not make anyone an owner, by invitation or by a role change (Better Auth's rules, checked in `scripts/e2e.mjs`). This version sends no email: the person who invites gets the link on screen, and it is never written to the server log. Pending invitations, whose ids make the link, are visible to the organization's owners and admins on the members page; a member sees none (checked in `scripts/e2e.mjs`).
 - Upload, list, download, move to trash and restore the documents of the active organization. A document is visible to the whole organization, or only to the person who uploaded it.
 - Share a document through a link that lasts 1 hour, 1 day or 7 days, and revoke it at any time. A revoked link answers 404.
 - A record of access for owners and admins: who opened what and when, through the app or through a link, allowed or refused.
